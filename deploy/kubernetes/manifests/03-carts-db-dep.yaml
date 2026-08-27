@@ -1,20 +1,25 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: carts-db
   labels:
     name: carts-db
   namespace: sock-shop
+
 spec:
+  serviceName: carts-db
   replicas: 1
+
   selector:
     matchLabels:
       name: carts-db
+
   template:
     metadata:
       labels:
         name: carts-db
+
     spec:
       containers:
       - name: carts-db
@@ -22,6 +27,7 @@ spec:
         ports:
         - name: mongo
           containerPort: 27017
+
         securityContext:
           capabilities:
             drop:
@@ -31,12 +37,32 @@ spec:
               - SETGID
               - SETUID
           readOnlyRootFilesystem: true
+
         volumeMounts:
+        - mountPath: /data/db
+          name: mongo-data
+
         - mountPath: /tmp
           name: tmp-volume
+
       volumes:
-        - name: tmp-volume
-          emptyDir:
-            medium: Memory
+      - name: tmp-volume
+        emptyDir:
+          medium: Memory
+
       nodeSelector:
-        beta.kubernetes.io/os: linux
+        kubernetes.io/os: linux
+
+  volumeClaimTemplates:
+  - metadata:
+      name: mongo-data
+
+    spec:
+      accessModes:
+        - ReadWriteOnce
+
+      storageClassName: managed-csi
+
+      resources:
+        requests:
+          storage: 10Gi

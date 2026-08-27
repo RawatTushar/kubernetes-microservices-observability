@@ -1,20 +1,26 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
+
 metadata:
   name: user-db
   labels:
     name: user-db
   namespace: sock-shop
+
 spec:
+  serviceName: user-db
   replicas: 1
+
   selector:
     matchLabels:
       name: user-db
+
   template:
     metadata:
       labels:
         name: user-db
+
     spec:
       containers:
       - name: user-db
@@ -23,6 +29,7 @@ spec:
         ports:
         - name: mongo
           containerPort: 27017
+
         securityContext:
           capabilities:
             drop:
@@ -32,12 +39,32 @@ spec:
               - SETGID
               - SETUID
           readOnlyRootFilesystem: true
+
         volumeMounts:
-        - mountPath: /tmp
-          name: tmp-volume
-      volumes:
+        - name: mongo-data
+          mountPath: /data/db
+
         - name: tmp-volume
-          emptyDir:
-            medium: Memory
+          mountPath: /tmp
+
+      volumes:
+      - name: tmp-volume
+        emptyDir:
+          medium: Memory
+
       nodeSelector:
-        beta.kubernetes.io/os: linux
+        kubernetes.io/os: linux
+
+  volumeClaimTemplates:
+  - metadata:
+      name: mongo-data
+
+    spec:
+      accessModes:
+        - ReadWriteOnce
+
+      storageClassName: managed-csi
+
+      resources:
+        requests:
+          storage: 10Gi

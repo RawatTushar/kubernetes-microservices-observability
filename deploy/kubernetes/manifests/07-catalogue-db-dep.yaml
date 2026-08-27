@@ -1,31 +1,59 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
+
 metadata:
   name: catalogue-db
   labels:
     name: catalogue-db
   namespace: sock-shop
+
 spec:
+  serviceName: catalogue-db
   replicas: 1
+
   selector:
     matchLabels:
       name: catalogue-db
+
   template:
     metadata:
       labels:
         name: catalogue-db
+
     spec:
       containers:
       - name: catalogue-db
         image: weaveworksdemos/catalogue-db:0.3.0
+
         env:
-          - name: MYSQL_ROOT_PASSWORD
-            value: fake_password
-          - name: MYSQL_DATABASE
-            value: socksdb
+        - name: MYSQL_ROOT_PASSWORD
+          value: fake_password
+
+        - name: MYSQL_DATABASE
+          value: socksdb
+
         ports:
         - name: mysql
           containerPort: 3306
+
+        volumeMounts:
+        - name: mysql-data
+          mountPath: /var/lib/mysql
+
       nodeSelector:
-        beta.kubernetes.io/os: linux
+        kubernetes.io/os: linux
+
+  volumeClaimTemplates:
+  - metadata:
+      name: mysql-data
+
+    spec:
+      accessModes:
+        - ReadWriteOnce
+
+      storageClassName: managed-csi
+
+      resources:
+        requests:
+          storage: 10Gi

@@ -1,27 +1,35 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
+
 metadata:
   name: orders-db
   labels:
     name: orders-db
   namespace: sock-shop
+
 spec:
+  serviceName: orders-db
   replicas: 1
+
   selector:
     matchLabels:
       name: orders-db
+
   template:
     metadata:
       labels:
         name: orders-db
+
     spec:
       containers:
       - name: orders-db
         image: mongo
+
         ports:
         - name: mongo
           containerPort: 27017
+
         securityContext:
           capabilities:
             drop:
@@ -31,12 +39,32 @@ spec:
               - SETGID
               - SETUID
           readOnlyRootFilesystem: true
+
         volumeMounts:
-        - mountPath: /tmp
-          name: tmp-volume
-      volumes:
+        - name: mongo-data
+          mountPath: /data/db
+
         - name: tmp-volume
-          emptyDir:
-            medium: Memory
+          mountPath: /tmp
+
+      volumes:
+      - name: tmp-volume
+        emptyDir:
+          medium: Memory
+
       nodeSelector:
-        beta.kubernetes.io/os: linux
+        kubernetes.io/os: linux
+
+  volumeClaimTemplates:
+  - metadata:
+      name: mongo-data
+
+    spec:
+      accessModes:
+        - ReadWriteOnce
+
+      storageClassName: managed-csi
+
+      resources:
+        requests:
+          storage: 10Gi

@@ -7,7 +7,9 @@ metadata:
     name: user-db
   namespace: sock-shop
 spec:
+  clusterIP: None
   ports:
+  
     # the port that this service should serve on
   - port: 27017
     targetPort: 27017

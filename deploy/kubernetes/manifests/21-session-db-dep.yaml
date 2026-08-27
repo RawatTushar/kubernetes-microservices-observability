@@ -1,29 +1,37 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
+
 metadata:
   name: session-db
   labels:
     name: session-db
   namespace: sock-shop
+
 spec:
+  serviceName: session-db
   replicas: 1
+
   selector:
     matchLabels:
       name: session-db
+
   template:
     metadata:
       labels:
         name: session-db
       annotations:
         prometheus.io.scrape: "false"
+
     spec:
       containers:
       - name: session-db
         image: redis:alpine
+
         ports:
         - name: redis
           containerPort: 6379
+
         securityContext:
           capabilities:
             drop:
@@ -33,5 +41,24 @@ spec:
               - SETGID
               - SETUID
           readOnlyRootFilesystem: true
+
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+
       nodeSelector:
-        beta.kubernetes.io/os: linux
+        kubernetes.io/os: linux
+
+  volumeClaimTemplates:
+  - metadata:
+      name: redis-data
+
+    spec:
+      accessModes:
+        - ReadWriteOnce
+
+      storageClassName: managed-csi
+
+      resources:
+        requests:
+          storage: 5Gi
