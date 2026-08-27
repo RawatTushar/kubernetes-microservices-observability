@@ -9,13 +9,11 @@ data:
 
     route:
       group_by: [cluster]
-      # If an alert isn't caught by a route, send it slack.
       receiver: slack-all
       routes:
         - match:
             severity: slack
           receiver: slack-all
-
 
     receivers:
     - name: 'slack-all'
@@ -25,7 +23,12 @@ data:
         title: "{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}"
         text: "{{ range .Alerts }}{{ .Annotations.description }}\n{{ end }}"
         api_url: https://hooks.slack.com/services/API_URL_SECRET
+
   configure_secret.sh: |-
     echo 'Configuring Slack hook url.'
-    sed -i -e s,API_URL_SECRET,"$SLACK_HOOK_URL",g /etc/alertmanager/config.yml
-    exec /bin/alertmanager $*
+
+    cp /etc/alertmanager/config.yml /tmp/config.yml
+
+    sed -i -e "s|API_URL_SECRET|$SLACK_HOOK_URL|g" /tmp/config.yml
+
+    exec /bin/alertmanager "$@" --config.file=/tmp/config.yml

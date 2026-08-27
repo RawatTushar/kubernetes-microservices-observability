@@ -1,11 +1,10 @@
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: kibana
+  namespace: kube-system
   labels:
     name: kibana
-  namespace: kube-system
 spec:
   replicas: 1
   selector:
@@ -17,24 +16,28 @@ spec:
         name: kibana
     spec:
       containers:
-       - image: kibana
-         name: kibana
-         ports:
-          - name: kibana
-            containerPort: 5601
+        - name: kibana
+          image: docker.elastic.co/kibana/kibana:8.19.6
+          ports:
+            - name: kibana
+              containerPort: 5601
+          env:
+            - name: ELASTICSEARCH_HOSTS
+              value: "http://elasticsearch:9200"
+      nodeSelector:
+        kubernetes.io/os: linux
+
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: kibana
-  labels:
-    name: kibana
   namespace: kube-system
 spec:
   type: NodePort
   ports:
-  - port: 5601
-    targetPort: 5601
-    nodePort: 31601
+    - port: 5601
+      targetPort: 5601
+      nodePort: 31601
   selector:
     name: kibana

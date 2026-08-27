@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mysql-debug
+  namespace: sock-shop
+spec:
+  restartPolicy: Never
+  containers:
+  - name: debug
+    image: busybox
+    command:
+    - sh
+    - -c
+    - |
+      echo "Contents of /data:"
+      ls -la /data
+      echo "Files:"
+      find /data -maxdepth 2 -type f
+    volumeMounts:
+    - name: mysql-data
+      mountPath: /data
+  volumes:
+  - name: mysql-data
+    persistentVolumeClaim:
+      claimName: mysql-data-catalogue-db-0

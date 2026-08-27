@@ -37,9 +37,11 @@ spec:
         - name: mysql
           containerPort: 3306
 
+
         volumeMounts:
-        - name: mysql-data
-          mountPath: /var/lib/mysql
+        - mountPath: /var/lib/mysql
+          name: mysql-data
+          subPath: mysql
 
       nodeSelector:
         kubernetes.io/os: linux
