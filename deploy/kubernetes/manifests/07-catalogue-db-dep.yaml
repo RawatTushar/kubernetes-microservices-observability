@@ -1,7 +1,6 @@
 ---
 apiVersion: apps/v1
 kind: StatefulSet
-
 metadata:
   name: catalogue-db
   labels:
@@ -23,39 +22,53 @@ spec:
 
     spec:
       containers:
-      - name: catalogue-db
-        image: weaveworksdemos/catalogue-db:0.3.0
+        - name: catalogue-db
+          image: weaveworksdemos/catalogue-db:0.3.0
 
-        env:
-        - name: MYSQL_ROOT_PASSWORD
-          value: fake_password
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catalogue-db-secret
+                  key: MYSQL_ROOT_PASSWORD
 
-        - name: MYSQL_DATABASE
-          value: socksdb
+            - name: MYSQL_DATABASE
+              value: socksdb
 
-        ports:
-        - name: mysql
-          containerPort: 3306
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: catalogue-db-secret
+                  key: MYSQL_USER
 
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catalogue-db-secret
+                  key: MYSQL_PASSWORD
 
-        volumeMounts:
-        - mountPath: /var/lib/mysql
-          name: mysql-data
-          subPath: mysql
+          ports:
+            - name: mysql
+              containerPort: 3306
+
+          volumeMounts:
+            - mountPath: /var/lib/mysql
+              name: mysql-data
+              subPath: mysql
 
       nodeSelector:
         kubernetes.io/os: linux
 
   volumeClaimTemplates:
-  - metadata:
-      name: mysql-data
+    - metadata:
+        name: mysql-data
 
-    spec:
-      accessModes:
-        - ReadWriteOnce
+      spec:
+        accessModes:
+          - ReadWriteOnce
 
-      storageClassName: managed-csi
+        storageClassName: managed-csi
 
-      resources:
-        requests:
-          storage: 10Gi
+        resources:
+          requests:
+            storage: 10Gi

@@ -1,35 +1,68 @@
----
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: fluentd
-  labels:
-    tier: monitoring
-    name: fluentd
   namespace: kube-system
+  labels:
+    name: fluentd
+    tier: monitoring
+
 spec:
   selector:
     matchLabels:
       name: fluentd
+
   template:
     metadata:
       labels:
         name: fluentd
+
     spec:
       serviceAccountName: fluentd
-      containers:
-       - image: weaveworksdemos/log-server
-         name: fluentd
-         env:
-         - name: FLUENTD_CONF
-           value: elk.conf
-         volumeMounts:
-         - name: varlibdockercontainers
-           mountPath: /var/lib/docker/containers
-           readOnly: true
-      volumes:
-      - name: varlibdockercontainers
-        hostPath:
-          path: /var/lib/docker/containers
+
       nodeSelector:
-        beta.kubernetes.io/os: linux
+        kubernetes.io/os: linux
+
+      containers:
+        - name: fluentd
+          image: fluent/fluentd-kubernetes-daemonset:v1.16.5-debian-elasticsearch8-1.0
+          imagePullPolicy: IfNotPresent
+
+          env:
+            - name: FLUENTD_CONF
+              value: elk.conf
+
+          volumeMounts:
+            - name: fluentd-config
+              mountPath: /fluentd/etc/elk.conf
+              subPath: elk.conf
+              readOnly: true
+
+            - name: varlogcontainers
+              mountPath: /var/log/containers
+              readOnly: true
+
+            - name: varlogpods
+              mountPath: /var/log/pods
+              readOnly: true
+
+            - name: fluentd-buffer
+              mountPath: /fluentd/log
+
+      volumes:
+        - name: fluentd-config
+          configMap:
+            name: fluentd-config
+
+        - name: varlogcontainers
+          hostPath:
+            path: /var/log/containers
+            type: Directory
+
+        - name: varlogpods
+          hostPath:
+            path: /var/log/pods
+            type: Directory
+
+        - name: fluentd-buffer
+          emptyDir: {}

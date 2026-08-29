@@ -1,19 +1,24 @@
 apiVersion: apps/v1
 kind: Deployment
+
 metadata:
   name: kibana
   namespace: kube-system
   labels:
     name: kibana
+
 spec:
   replicas: 1
+
   selector:
     matchLabels:
       name: kibana
+
   template:
     metadata:
       labels:
         name: kibana
+
     spec:
       containers:
         - name: kibana
@@ -24,9 +29,9 @@ spec:
           env:
             - name: ELASTICSEARCH_HOSTS
               value: "http://elasticsearch:9200"
+
       nodeSelector:
         kubernetes.io/os: linux
-
 ---
 apiVersion: v1
 kind: Service

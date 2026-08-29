@@ -30,15 +30,7 @@ spec:
         - name: mongo
           containerPort: 27017
 
-        securityContext:
-          capabilities:
-            drop:
-              - all
-            add:
-              - CHOWN
-              - SETGID
-              - SETUID
-          readOnlyRootFilesystem: true
+        securityContext: {}
 
         volumeMounts:
         - name: mongo-data

@@ -28,9 +28,9 @@ spec:
               value: "false"
           resources:
             requests:
-              memory: 1Gi
+              memory: 512Mi
             limits:
-              memory: 2Gi
+              memory: 850Mi
       nodeSelector:
         kubernetes.io/os: linux
 
